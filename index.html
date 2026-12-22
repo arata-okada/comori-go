@@ -49,14 +49,39 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   /* Safari を見て Comori に戻ってきたら、このページは役目を終えたので自分で閉じる */
   let left = false, t = Date.now();
   const gone = () => { left = true; try { window.close(); } catch {} };
-  const came = () => { if (left) { left = false; done(); } };
+  const came = () => { if (left && !document.hidden) { left = false; done(); } };
   document.addEventListener("visibilitychange", () => document.hidden ? gone() : came());
   addEventListener("pagehide", gone);
   addEventListener("pageshow", came);
   addEventListener("focus", came);
   /* 画面が止まっていた間があれば、外に出て戻ってきたとみなす */
   setInterval(() => { const n = Date.now(); if (n - t > 3000) { left = true; if (!document.hidden) came(); } t = n; }, 500);
-  location.href = $("a").href;
+  const safari = () => { $("m").firstChild.textContent = "Safariで開いています…"; location.href = $("a").href; };
+  /* 試し中: ?try=1 のときは、先にアプリを呼び、切り替わらなければ Safari に渡す。?try=none は、入っていないアプリの見本 */
+  const mode = new URLSearchParams(location.search).get("try");
+  const app = () => {
+    if (mode === "none") return "comori-no-such-app://test";
+    const h = u.hostname, rest = u.host + u.pathname + u.search; let m;
+    if (h.endsWith("youtube.com") && h !== "music.youtube.com" || h === "youtu.be") return "youtube://" + rest;
+    if (h.endsWith("netflix.com")) return "nflx://" + rest;
+    if (h === "open.spotify.com" && (m = /^\/(search|track|album|artist|playlist)\/([^/]+)/.exec(u.pathname))) return "spotify:" + m[1] + ":" + m[2];
+    if (h.endsWith("telasa.jp") && (m = /^\/(videos|series)\/(\d+)/.exec(u.pathname))) return "videopass://" + m[1] + "/" + m[2];
+    return "";
+  };
+  const target = mode ? app() : "";
+  if (target) {
+    $("m").firstChild.textContent = "アプリを呼んでいます…";
+    /* 「開きますか?」の確認が出ている間(画面が裏に回っている間)は待つ */
+    let wait = 1600, asked = false;
+    addEventListener("blur", () => { asked = true; });
+    addEventListener("focus", () => { if (asked) { asked = false; wait = 1200; } });
+    const tick = setInterval(() => {
+      if (document.hidden || left) { clearInterval(tick); return; }
+      if (asked) return;
+      if ((wait -= 200) <= 0) { clearInterval(tick); safari(); }
+    }, 200);
+    location.href = target;
+  } else safari();
   setTimeout(() => { if (!left && !$("a").hidden && !document.hidden && $("h")) $("m").firstChild.textContent = "開かないときは、下を押してください。"; }, 2500);
 })();
 </script>
