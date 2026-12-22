@@ -32,8 +32,13 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   try { u = new URL(decodeURIComponent(location.hash.slice(1))); } catch {}
   const good = u && u.protocol === "https:" && !u.username && !u.password && !u.port &&
     OK.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-  const back = () => { window.close(); if (history.length > 1) history.back(); };
-  $("b").onclick = back;
+  const back = () => { try { window.close(); } catch {} if (history.length > 1) history.back(); };
+  /* 閉じられなかったときだけ、戻り方を出す */
+  const done = () => {
+    $("a").hidden = true; $("m").textContent = "Comoriに戻ります…"; back();
+    setTimeout(() => { if (!document.hidden) { back(); $("m").innerHTML = "閉じられませんでした。<br>画面の左端から右へなぞると、Comoriに戻れます。"; } }, 700);
+  };
+  $("b").onclick = done;
   if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; return; }
   $("h").textContent = u.hostname;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -41,10 +46,17 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   $("a").hidden = false;
   if (!ios) { $("m").firstChild.textContent = "次のページを開きます。"; $("a").textContent = "開く"; return; }
   /* Safari を見て Comori に戻ってきたら、このページは役目を終えたので自分で閉じる */
-  let left = false;
-  document.addEventListener("visibilitychange", () => { if (document.hidden) left = true; else if (left) back(); });
+  let left = false, t = Date.now();
+  const gone = () => { left = true; try { window.close(); } catch {} };
+  const came = () => { if (left) { left = false; done(); } };
+  document.addEventListener("visibilitychange", () => document.hidden ? gone() : came());
+  addEventListener("pagehide", gone);
+  addEventListener("pageshow", came);
+  addEventListener("focus", came);
+  /* 画面が止まっていた間があれば、外に出て戻ってきたとみなす */
+  setInterval(() => { const n = Date.now(); if (n - t > 3000) { left = true; if (!document.hidden) came(); } t = n; }, 500);
   location.href = $("a").href;
-  setTimeout(() => { $("m").firstChild.textContent = "開かないときは、下を押してください。"; }, 1500);
+  setTimeout(() => { if (!left && !$("a").hidden && !document.hidden && $("h")) $("m").firstChild.textContent = "開かないときは、下を押してください。"; }, 2500);
 })();
 </script>
 </body>
