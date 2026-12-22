@@ -87,9 +87,12 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     if (h.endsWith("disneyplus.com") && !/\/search/.test(p)) return "disneyplus://" + rest;
     if (h.endsWith("hulu.jp") && /^\/(store\/)?(watch|series|features|collections|display)\/./.test(p)) return "happyonapp://" + pq;
     if (h.endsWith("unext.jp") && /^\/(title|series|book\/title|livedetail)\/./.test(p)) return "jp.unext://" + rest;
-    if (h.endsWith("primevideo.com")) return "aiv-global://" + rest;
+    if (h.endsWith("primevideo.com")) {
+      const id = /\/detail\/([A-Z0-9]{10,40})/.exec(p);
+      return id ? "aiv://aiv/detail?asin=" + id[1] : "";
+    }
     if (h === "www.amazon.co.jp") return u.searchParams.get("i") === "instant-video" ?
-      "aiv-global://www.primevideo.com/search?phrase=" + encodeURIComponent(u.searchParams.get("k") || "") : "com.amazon.mobile.shopping.web://" + rest;
+      "aiv://aiv/search/?query=" + encodeURIComponent(u.searchParams.get("k") || "") : "com.amazon.mobile.shopping.web://" + rest;
     return "";
   };
   let asked = false;
