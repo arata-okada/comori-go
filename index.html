@@ -32,13 +32,17 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   try { u = new URL(decodeURIComponent(location.hash.slice(1))); } catch {}
   const good = u && u.protocol === "https:" && !u.username && !u.password && !u.port &&
     OK.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-  $("b").onclick = () => { window.close(); if (history.length > 1) history.back(); };
+  const back = () => { window.close(); if (history.length > 1) history.back(); };
+  $("b").onclick = back;
   if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; return; }
   $("h").textContent = u.hostname;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   $("a").href = ios ? "x-safari-" + u.href : u.href;
   $("a").hidden = false;
   if (!ios) { $("m").firstChild.textContent = "次のページを開きます。"; $("a").textContent = "開く"; return; }
+  /* Safari を見て Comori に戻ってきたら、このページは役目を終えたので自分で閉じる */
+  let left = false;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) left = true; else if (left) back(); });
   location.href = $("a").href;
   setTimeout(() => { $("m").firstChild.textContent = "開かないときは、下を押してください。"; }, 1500);
 })();
