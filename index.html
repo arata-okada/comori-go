@@ -31,7 +31,9 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   let u = null;
   try { u = new URL(decodeURIComponent(location.hash.slice(1))); } catch {}
   const good = u && u.protocol === "https:" && !u.username && !u.password && !u.port &&
-    OK.some(h => u.hostname === h || u.hostname.endsWith("." + h));
+    (OK.some(h => u.hostname === h || u.hostname.endsWith("." + h)) ||
+      /* 表紙探し。Google は検索のページだけ(ほかのサイトへ飛ばす google.com/url などは通さない) */
+      (u.hostname === "www.google.com" && u.pathname === "/search"));
   /* まず閉じる。閉じなければ、少し待ってから前の画面に戻る(同時に頼むと打ち消し合う) */
   const back = () => { try { window.close(); } catch {} setTimeout(() => { if (history.length > 1) history.back(); }, 350); };
   /* ふだんは何も表示しない。うまく進まなかったときだけ、文字とボタンを出す */
