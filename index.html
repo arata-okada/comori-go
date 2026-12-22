@@ -32,11 +32,12 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   try { u = new URL(decodeURIComponent(location.hash.slice(1))); } catch {}
   const good = u && u.protocol === "https:" && !u.username && !u.password && !u.port &&
     OK.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-  const back = () => { try { window.close(); } catch {} if (history.length > 1) history.back(); };
+  /* まず閉じる。閉じなければ、少し待ってから前の画面に戻る(同時に頼むと打ち消し合う) */
+  const back = () => { try { window.close(); } catch {} setTimeout(() => { if (history.length > 1) history.back(); }, 350); };
   /* 閉じられなかったときだけ、戻り方を出す */
   const done = () => {
     $("a").hidden = true; $("m").textContent = "Comoriに戻ります…"; back();
-    setTimeout(() => { if (!document.hidden) { back(); $("m").innerHTML = "閉じられませんでした。<br>画面の左端から右へなぞると、Comoriに戻れます。"; } }, 700);
+    setTimeout(() => { if (!document.hidden) { $("m").innerHTML = "閉じられませんでした。<br>画面の左端から右へなぞると、Comoriに戻れます。"; } }, 1200);
   };
   $("b").onclick = done;
   if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; return; }
