@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Safariで開く</title>
+<title>Comori</title>
 <style>
 html{background:#1b120c;color:#ecdcc0}
 body{margin:0;min-height:100dvh;box-sizing:border-box;padding:24px;display:grid;place-content:center;justify-items:center;gap:16px;font:16px/1.7 "Hiragino Maru Gothic ProN",system-ui,sans-serif;text-align:center}
@@ -18,9 +18,9 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
 </style>
 </head>
 <body>
-<p id="m">Safariで開いています…<br><small id="h"></small></p>
+<p id="m" hidden>自動で開けませんでした。<br><small id="h"></small></p>
 <a id="a" hidden>Safariで開く</a>
-<button id="b" type="button">Comoriに戻る</button>
+<button id="b" type="button" hidden>Comoriに戻る</button>
 <script>
 /* Comori から渡された行き先を Safari に渡すだけのページ。何も保存せず、どこにも送らない。
    行き先は # の後ろに入るので、GitHub 側にも送られない。下の一覧にない場所へは飛ばない。 */
@@ -34,20 +34,23 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     OK.some(h => u.hostname === h || u.hostname.endsWith("." + h));
   /* まず閉じる。閉じなければ、少し待ってから前の画面に戻る(同時に頼むと打ち消し合う) */
   const back = () => { try { window.close(); } catch {} setTimeout(() => { if (history.length > 1) history.back(); }, 350); };
+  /* ふだんは何も表示しない。うまく進まなかったときだけ、文字とボタンを出す */
+  let over = false;
+  const show = (...ids) => ids.forEach(i => { $(i).hidden = false; });
   /* 閉じられなかったときだけ、戻り方を出す */
   const done = () => {
-    $("a").hidden = true; $("m").textContent = "Comoriに戻ります…"; back();
-    setTimeout(() => { if (!document.hidden) { $("m").innerHTML = "閉じられませんでした。<br>画面の左端から右へなぞると、Comoriに戻れます。"; } }, 1200);
+    over = true; $("a").hidden = $("b").hidden = $("m").hidden = true; back();
+    setTimeout(() => { if (!document.hidden) { show("m"); $("m").innerHTML = "閉じられませんでした。<br>画面の左端から右へなぞると、Comoriに戻れます。"; } }, 1200);
   };
   $("b").onclick = done;
-  if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; return; }
+  if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; show("m", "b"); return; }
   $("h").textContent = u.hostname;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   $("a").href = ios ? "x-safari-" + u.href : u.href;
-  $("a").hidden = false;
-  if (!ios) { $("m").firstChild.textContent = "次のページを開きます。"; $("a").textContent = "開く"; return; }
+  if (!ios) { $("m").firstChild.textContent = "次のページを開きます。"; $("a").textContent = "開く"; show("m", "a", "b"); return; }
   /* Safari を見て Comori に戻ってきたら、このページは役目を終えたので自分で閉じる */
-  let left = false, t = Date.now();
+  const born = Date.now();
+  let left = false, t = born;
   const gone = () => { left = true; try { window.close(); } catch {} };
   const came = () => { if (left && !document.hidden) { left = false; done(); } };
   document.addEventListener("visibilitychange", () => document.hidden ? gone() : came());
@@ -56,8 +59,8 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   addEventListener("focus", came);
   /* 画面が止まっていた間があれば、外に出て戻ってきたとみなす */
   setInterval(() => { const n = Date.now(); if (n - t > 3000) { left = true; if (!document.hidden) came(); } t = n; }, 500);
-  const safari = () => { $("m").firstChild.textContent = "Safariで開いています…"; location.href = $("a").href; };
-  /* 試し中: ?try=1 のときは、先にアプリを呼び、切り替わらなければ Safari に渡す。?try=none は、入っていないアプリの見本 */
+  const safari = () => { location.href = $("a").href; };
+  /* ?try=1 のときは、先にアプリを呼び、切り替わらなければ Safari に渡す。?try=none は、入っていないアプリの見本 */
   const mode = new URLSearchParams(location.search).get("try");
   const app = () => {
     if (mode === "none") return "comori-no-such-app://test";
@@ -66,13 +69,20 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     if (h.endsWith("netflix.com")) return "nflx://" + rest;
     if (h === "open.spotify.com" && (m = /^\/(search|track|album|artist|playlist)\/([^/]+)/.exec(u.pathname))) return "spotify:" + m[1] + ":" + m[2];
     if (h.endsWith("telasa.jp") && (m = /^\/(videos|series)\/(\d+)/.exec(u.pathname))) return "videopass://" + m[1] + "/" + m[2];
+    /* ここから下は、iPhone での確認がまだの呼び方。Comori の本番のリンクからは使っていない */
+    if (h === "music.youtube.com") return "youtubemusic://" + rest;
+    if (h === "music.apple.com") return "music://" + rest;
+    if (h.endsWith("abema.tv")) return "abematv://" + u.pathname.slice(1);
+    if (h.endsWith("hulu.jp")) return "happyonapp://" + u.pathname.slice(1) + u.search;
+    if (h.endsWith("primevideo.com")) return "aiv://" + rest;
+    if (h === "www.amazon.co.jp") return "com.amazon.mobile.shopping.web://" + rest;
     return "";
   };
+  let asked = false;
   const target = mode ? app() : "";
   if (target) {
-    $("m").firstChild.textContent = "アプリを呼んでいます…";
     /* 「開きますか?」の確認が出ている間(画面が裏に回っている間)は待つ */
-    let wait = 1600, asked = false;
+    let wait = 1600;
     addEventListener("blur", () => { asked = true; });
     addEventListener("focus", () => { if (asked) { asked = false; wait = 1200; } });
     const tick = setInterval(() => {
@@ -82,7 +92,10 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     }, 200);
     location.href = target;
   } else safari();
-  setTimeout(() => { if (!left && !$("a").hidden && !document.hidden && $("h")) $("m").firstChild.textContent = "開かないときは、下を押してください。"; }, 2500);
+  const stuck = setInterval(() => {
+    if (left || over || document.hidden) { clearInterval(stuck); return; }
+    if (!asked && Date.now() - born > 5000) { clearInterval(stuck); show("m", "a", "b"); }
+  }, 500);
 })();
 </script>
 </body>
