@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Safariで開く</title>
+<style>
+html{background:#1b120c;color:#ecdcc0}
+body{margin:0;min-height:100dvh;box-sizing:border-box;padding:24px;display:grid;place-content:center;justify-items:center;gap:16px;font:16px/1.7 "Hiragino Maru Gothic ProN",system-ui,sans-serif;text-align:center}
+p{margin:0 0 8px}small{opacity:.65;font-size:13px}
+a,button{box-sizing:border-box;width:260px;min-height:52px;display:grid;place-items:center;border-radius:999px;font:inherit;text-decoration:none;cursor:pointer}
+a{border:1px solid #e9b45f;background:#e9b45f;color:#2a1d12}
+button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<p id="m">Safariで開いています…<br><small id="h"></small></p>
+<a id="a" hidden>Safariで開く</a>
+<button id="b" type="button">Comoriに戻る</button>
+<script>
+/* Comori から渡された行き先を Safari に渡すだけのページ。何も保存せず、どこにも送らない。
+   行き先は # の後ろに入るので、GitHub 側にも送られない。下の一覧にない場所へは飛ばない。 */
+(() => {
+  const OK = ["netflix.com", "primevideo.com", "amazon.co.jp", "unext.jp", "disneyplus.com", "hulu.jp",
+    "fod.fujitv.co.jp", "tver.jp", "abema.tv", "telasa.jp", "spotify.com", "music.apple.com", "youtube.com", "youtu.be"];
+  const $ = id => document.getElementById(id);
+  let u = null;
+  try { u = new URL(decodeURIComponent(location.hash.slice(1))); } catch {}
+  const good = u && u.protocol === "https:" && !u.username && !u.password && !u.port &&
+    OK.some(h => u.hostname === h || u.hostname.endsWith("." + h));
+  $("b").onclick = () => { window.close(); if (history.length > 1) history.back(); };
+  if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; return; }
+  $("h").textContent = u.hostname;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("a").href = ios ? "x-safari-" + u.href : u.href;
+  $("a").hidden = false;
+  if (!ios) { $("m").firstChild.textContent = "次のページを開きます。"; $("a").textContent = "開く"; return; }
+  location.href = $("a").href;
+  setTimeout(() => { $("m").firstChild.textContent = "開かないときは、下を押してください。"; }, 1500);
+})();
+</script>
+</body>
+</html>
