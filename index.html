@@ -66,6 +66,12 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   const mode = new URLSearchParams(location.search).get("try");
   const app = () => {
     if (mode === "none") return "comori-no-such-app://test";
+    /* 試し中: U-NEXT のアプリに作品ページを頼む書き方の候補 */
+    const un = /^u([1-6])$/.exec(mode), sid = /^\/title\/(SID\d+)$/.exec(u.pathname);
+    if (un && u.hostname === "video.unext.jp" && sid) {
+      const q = "&launch_type=1&platform_code=unext&title_code=" + sid[1];
+      return "jp.unext://" + ["page=titledetail" + q, "page=title" + q, "page=detail" + q, "page=videodetail" + q, "title/" + sid[1], "page=videoplayer" + q][un[1] - 1];
+    }
     const h = u.hostname, rest = u.host + u.pathname + u.search; let m;
     if (h.endsWith("youtube.com") && h !== "music.youtube.com" || h === "youtu.be") return "youtube://" + rest;
     if (h.endsWith("netflix.com")) return "nflx://" + rest;
