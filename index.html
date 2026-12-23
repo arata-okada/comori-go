@@ -66,12 +66,6 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   const mode = new URLSearchParams(location.search).get("try");
   const app = () => {
     if (mode === "none") return "comori-no-such-app://test";
-    /* 試し中: U-NEXT のアプリに作品ページを頼む書き方の候補 */
-    const un = /^u([1-6])$/.exec(mode), sid = /^\/title\/(SID\d+)$/.exec(u.pathname);
-    if (un && u.hostname === "video.unext.jp" && sid) {
-      const q = "&launch_type=1&platform_code=unext&title_code=" + sid[1];
-      return "jp.unext://" + ["page=titledetail" + q, "page=title" + q, "page=detail" + q, "page=videodetail" + q, "title/" + sid[1], "page=videoplayer" + q][un[1] - 1];
-    }
     const h = u.hostname, rest = u.host + u.pathname + u.search; let m;
     if (h.endsWith("youtube.com") && h !== "music.youtube.com" || h === "youtu.be") return "youtube://" + rest;
     if (h.endsWith("netflix.com")) return "nflx://" + rest;
@@ -79,14 +73,16 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     if (h.endsWith("telasa.jp") && (m = /^\/(videos|series)\/(\d+)/.exec(u.pathname))) return "videopass://" + m[1] + "/" + m[2];
     /* 呼び方が違っていたり、アプリがなかったりすれば、少し待って Safari に渡る */
     const p = u.pathname, pq = p.slice(1) + u.search;
-    if (h === "music.youtube.com") return "youtubemusic://" + rest;
+    if (h === "music.youtube.com") return "vnd.youtube.music://" + rest + (u.search ? "&" : "?") + "feature=applinks";
     if (h === "music.apple.com") return "music://" + rest;
-    if (h === "music.amazon.co.jp") return "amznmp3://" + rest;
+    /* Disney+ と Amazon Music は、作品まで開ける書き方が確かめられるまで Safari に渡す(?try=2 は確認用) */
+    if (h === "music.amazon.co.jp") return mode === "2" ? "amznmp3://" + rest : "";
     if (h.endsWith("abema.tv")) return "abematv://" + pq;
     if (h.endsWith("tver.jp")) return "tverapp://" + rest;
-    if (h.endsWith("disneyplus.com") && !/\/search/.test(p)) return "disneyplus://" + rest;
+    if (h.endsWith("disneyplus.com")) return mode === "2" ? "disneyplus://" + u.host + p.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/, "") : "";
     if (h.endsWith("hulu.jp") && /^\/(store\/)?(watch|series|features|collections|display)\/./.test(p)) return "happyonapp://" + pq;
-    if (h.endsWith("unext.jp") && /^\/(title|series|book\/title|livedetail)\/./.test(p)) return "jp.unext://" + rest;
+    /* U-NEXT のアプリは、この形では作品ページを開けない(トップ画面で止まる)。だから Safari で作品ページを開く */
+    if (h.endsWith("unext.jp")) return "";
     if (h.endsWith("primevideo.com")) {
       const id = /\/detail\/([A-Z0-9]{10,40})/.exec(p);
       return id ? "aiv://aiv/detail?asin=" + id[1] : "";
