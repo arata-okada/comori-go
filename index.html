@@ -70,9 +70,8 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     if (h.endsWith("youtube.com") && h !== "music.youtube.com" || h === "youtu.be") return "youtube://" + rest;
     if (h.endsWith("netflix.com")) return "nflx://" + rest;
     if (h === "open.spotify.com" && (m = /^\/(search|track|album|artist|playlist)\/([^/]+)/.exec(u.pathname))) return "spotify:" + m[1] + ":" + m[2];
-    /* TELASA は video/番号 で作品ページが開く(iPhone で確認済み)。シリーズのページはまだ確かめていないので Safari へ(?try=s は確認用) */
-    if (h.endsWith("telasa.jp")) return (m = /^\/(videos|series)\/(\d+)/.exec(p)) ?
-      m[1] === "videos" ? "videopass://video/" + m[2] : mode === "s" ? "videopass://series/" + m[2] : "" : "";
+    /* TELASA は video/番号 と series/番号 で作品ページが開く(iPhone で確認済み) */
+    if (h.endsWith("telasa.jp")) return (m = /^\/(videos|series)\/(\d+)/.exec(p)) ? "videopass://" + (m[1] === "videos" ? "video/" : "series/") + m[2] : "";
     /* 呼び方が違っていたり、アプリがなかったりすれば、少し待って Safari に渡る */
     if (h === "music.youtube.com") return "vnd.youtube.music://" + rest + (u.search ? "&" : "?") + "feature=applinks";
     if (h === "music.apple.com") return "music://" + rest;
