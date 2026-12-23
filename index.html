@@ -66,33 +66,30 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   const mode = new URLSearchParams(location.search).get("try");
   const app = () => {
     if (mode === "none") return "comori-no-such-app://test";
-    const h = u.hostname, rest = u.host + u.pathname + u.search; let m;
+    const h = u.hostname, p = u.pathname, pq = p.slice(1) + u.search, rest = u.host + p + u.search; let m;
     if (h.endsWith("youtube.com") && h !== "music.youtube.com" || h === "youtu.be") return "youtube://" + rest;
     if (h.endsWith("netflix.com")) return "nflx://" + rest;
     if (h === "open.spotify.com" && (m = /^\/(search|track|album|artist|playlist)\/([^/]+)/.exec(u.pathname))) return "spotify:" + m[1] + ":" + m[2];
-    if (h.endsWith("telasa.jp") && (m = /^\/(videos|series)\/(\d+)/.exec(u.pathname))) return "videopass://" + m[1] + "/" + m[2];
+    /* TELASA は、作品まで開ける書き方が確かめられるまで Safari に渡す(?try=t1〜t4 は確認用。1 と 2 は公式サイトが使っている書き方) */
+    if (h.endsWith("telasa.jp")) {
+      const t = /^t([1-4])$/.exec(mode), id = (/^\/videos\/(\d+)/.exec(p) || [])[1];
+      return t && id ? "videopass://" + ["playback_item/", "playback/", "video/", "item/"][t[1] - 1] + id : "";
+    }
     /* 呼び方が違っていたり、アプリがなかったりすれば、少し待って Safari に渡る */
-    const p = u.pathname, pq = p.slice(1) + u.search;
     if (h === "music.youtube.com") return "vnd.youtube.music://" + rest + (u.search ? "&" : "?") + "feature=applinks";
     if (h === "music.apple.com") return "music://" + rest;
     if (h === "music.amazon.co.jp") return "amznmp3://" + rest;
-    /* Disney+ と Prime Video は、作品まで開ける書き方が確かめられるまで Safari に渡す(?try=2 と 3 は確認用) */
+    /* Disney+ は、作品まで開ける書き方が確かめられるまで Safari に渡す(?try=2 は確認用) */
     if (h.endsWith("abema.tv")) return "abematv://" + pq;
     if (h.endsWith("tver.jp")) return "tverapp://" + rest;
     if (h.endsWith("disneyplus.com")) return mode === "2" ? "disneyplus://" + u.host + p.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/, "") : "";
     if (h.endsWith("hulu.jp") && /^\/(store\/)?(watch|series|features|collections|display)\/./.test(p)) return "happyonapp://" + pq;
     /* U-NEXT のアプリは、この形では作品ページを開けない(トップ画面で止まる)。だから Safari で作品ページを開く */
     if (h.endsWith("unext.jp")) return "";
-    if (h.endsWith("primevideo.com")) {
-      const id = (/\/detail\/([A-Za-z0-9.-]{10,60})/.exec(p) || [])[1];
-      if (id && mode === "2") return "aiv://aiv/detail?" + (id.startsWith("amzn1.") ? "gti=" : "asin=") + id;
-      if (id && mode === "3") return "aiv-global://www.primevideo.com/detail/" + id;
-      return "";
-    }
-    if (h === "www.amazon.co.jp") {
-      if (u.searchParams.get("i") !== "instant-video") return "com.amazon.mobile.shopping.web://" + rest;
-      return mode === "2" ? "aiv://aiv/search/?query=" + encodeURIComponent(u.searchParams.get("k") || "") : "";
-    }
+    /* Prime Video は、B で始まる10文字の番号なら作品ページが開く(iPhone で確認済み)。26文字の番号はアプリでは開けないので Safari へ */
+    if (h.endsWith("primevideo.com")) return (m = /\/detail\/(B[A-Z0-9]{9})(?![A-Z0-9])/.exec(p)) ? "aiv://aiv/detail?asin=" + m[1] : "";
+    if (h === "www.amazon.co.jp") return u.searchParams.get("i") === "instant-video" ?
+      "aiv://aiv/search/?query=" + encodeURIComponent(u.searchParams.get("k") || "") : "com.amazon.mobile.shopping.web://" + rest;
     return "";
   };
   let asked = false;
