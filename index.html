@@ -75,8 +75,8 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     const p = u.pathname, pq = p.slice(1) + u.search;
     if (h === "music.youtube.com") return "vnd.youtube.music://" + rest + (u.search ? "&" : "?") + "feature=applinks";
     if (h === "music.apple.com") return "music://" + rest;
-    /* Disney+ と Amazon Music は、作品まで開ける書き方が確かめられるまで Safari に渡す(?try=2 は確認用) */
-    if (h === "music.amazon.co.jp") return mode === "2" ? "amznmp3://" + rest : "";
+    if (h === "music.amazon.co.jp") return "amznmp3://" + rest;
+    /* Disney+ と Prime Video は、作品まで開ける書き方が確かめられるまで Safari に渡す(?try=2 と 3 は確認用) */
     if (h.endsWith("abema.tv")) return "abematv://" + pq;
     if (h.endsWith("tver.jp")) return "tverapp://" + rest;
     if (h.endsWith("disneyplus.com")) return mode === "2" ? "disneyplus://" + u.host + p.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/, "") : "";
@@ -84,11 +84,15 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     /* U-NEXT のアプリは、この形では作品ページを開けない(トップ画面で止まる)。だから Safari で作品ページを開く */
     if (h.endsWith("unext.jp")) return "";
     if (h.endsWith("primevideo.com")) {
-      const id = /\/detail\/([A-Z0-9]{10,40})/.exec(p);
-      return id ? "aiv://aiv/detail?asin=" + id[1] : "";
+      const id = (/\/detail\/([A-Za-z0-9.-]{10,60})/.exec(p) || [])[1];
+      if (id && mode === "2") return "aiv://aiv/detail?" + (id.startsWith("amzn1.") ? "gti=" : "asin=") + id;
+      if (id && mode === "3") return "aiv-global://www.primevideo.com/detail/" + id;
+      return "";
     }
-    if (h === "www.amazon.co.jp") return u.searchParams.get("i") === "instant-video" ?
-      "aiv://aiv/search/?query=" + encodeURIComponent(u.searchParams.get("k") || "") : "com.amazon.mobile.shopping.web://" + rest;
+    if (h === "www.amazon.co.jp") {
+      if (u.searchParams.get("i") !== "instant-video") return "com.amazon.mobile.shopping.web://" + rest;
+      return mode === "2" ? "aiv://aiv/search/?query=" + encodeURIComponent(u.searchParams.get("k") || "") : "";
+    }
     return "";
   };
   let asked = false;
