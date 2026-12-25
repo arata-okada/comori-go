@@ -23,8 +23,10 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
 <button id="b" type="button" hidden>Comoriに戻る</button>
 <script>
 /* Comori から渡された行き先を Safari に渡すだけのページ。何も保存せず、どこにも送らない。
-   行き先は # の後ろに入るので、GitHub 側にも送られない。下の一覧にない場所へは飛ばない。 */
-(() => {
+   行き先は # の後ろに入るので、GitHub 側にも送られない。下の一覧にない場所へは飛ばない。
+   お店のホームページなど一覧にない場所は、うちわねたが付けた印(署名)が正しい時だけ通す。
+   下の PUB は確かめるためだけの鍵で、これを見ても印は作れない。 */
+(async () => {
   /* ?find=apple: # の後ろは「曲名 アーティスト」。Apple の曲の一覧(iTunes Search)でその曲を探し、
      見つかった曲のページを行き先にして、このページを開き直す。見つからなければ Apple Music の検索を開く */
   const q0 = new URLSearchParams(location.search);
@@ -58,9 +60,20 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
     "fod.fujitv.co.jp", "tver.jp", "abema.tv", "telasa.jp", "spotify.com", "music.apple.com", "youtube.com", "youtu.be"];
   const $ = id => document.getElementById(id);
   let u = null;
-  try { u = new URL(decodeURIComponent(location.hash.slice(1))); } catch {}
+  const [h0, sig = ""] = location.hash.slice(1).split("&s=");
+  let raw = "";
+  try { raw = decodeURIComponent(h0); u = new URL(raw); } catch {}
+  const PUB = {"kty":"EC","crv":"P-256","x":"CrLpw3-_3I7_ayLy_VdPN3U3dGd9Xe52ghno7Ih8UBE","y":"NA2BuV9LonUI9kX51L8pxlwFeh_-iYgxF3GJIfxRaW4"};
+  const signed = async () => {
+    try {
+      const bin = c => Uint8Array.from(atob(c.replace(/-/g, "+").replace(/_/g, "/")), x => x.charCodeAt(0)), E = { name: "ECDSA", namedCurve: "P-256" };
+      return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, await crypto.subtle.importKey("jwk", PUB, E, false, ["verify"]), bin(sig), new TextEncoder().encode(raw));
+    } catch { return false; }
+  };
+  const mine = !!sig && await signed();
+  if (mine) { document.title = "うちわねた"; document.getElementById("b").textContent = "うちわねたに戻る"; }
   const good = u && u.protocol === "https:" && !u.username && !u.password && !u.port &&
-    (OK.some(h => u.hostname === h || u.hostname.endsWith("." + h)) ||
+    (mine || OK.some(h => u.hostname === h || u.hostname.endsWith("." + h)) ||
       /* 表紙探し。Google は検索のページだけ(ほかのサイトへ飛ばす google.com/url などは通さない) */
       (u.hostname === "www.google.com" && u.pathname === "/search"));
   /* まず閉じる。閉じなければ、少し待ってから前の画面に戻る(同時に頼むと打ち消し合う) */
@@ -71,7 +84,7 @@ button{border:1px solid rgba(236,220,192,.3);background:none;color:#ecdcc0}
   /* 閉じられなかったときだけ、戻り方を出す */
   const done = () => {
     over = true; $("a").hidden = $("b").hidden = $("m").hidden = true; back();
-    setTimeout(() => { if (!document.hidden) { show("m"); $("m").innerHTML = "閉じられませんでした。<br>画面の左端から右へなぞると、Comoriに戻れます。"; } }, 1200);
+    setTimeout(() => { if (!document.hidden) { show("m"); $("m").innerHTML = `閉じられませんでした。<br>画面の左端から右へなぞると、${mine ? "うちわねた" : "Comori"}に戻れます。`; } }, 1200);
   };
   $("b").onclick = done;
   if (!good) { $("m").textContent = "開く先が見つかりませんでした。"; show("m", "b"); return; }
